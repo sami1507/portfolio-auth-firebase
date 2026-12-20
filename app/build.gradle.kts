@@ -2,6 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services) apply false
+}
+
+// Debug uses only the local emulators. Never package a release project's resources in it.
+if (file("src/release/google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+    tasks.matching { it.name == "processDebugGoogleServices" }.configureEach { enabled = false }
 }
 
 android {
@@ -18,7 +25,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    if (!file("src/release/google-services.json").isFile) {
+        defaultConfig.resValue("string", "default_web_client_id", "")
+    }
+
     buildTypes {
+        debug {
+            applicationIdSuffix = ".local"
+            resValue("string", "default_web_client_id", "")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -35,11 +50,21 @@ android {
         jvmTarget = "11"
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.credentials.core)
+    implementation(libs.credentials.google)
+    implementation(libs.google.id)
+    implementation(libs.coroutines.tasks)
+    implementation(libs.androidx.lifecycle.viewmodel)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
